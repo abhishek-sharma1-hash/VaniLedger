@@ -1,90 +1,148 @@
-VaniLedger 🎙️📖
+[README (1).md](https://github.com/user-attachments/files/35632314/README.1.md)
+# VaniLedger
 
-Hands-free, voice-first digital ledger for India's micro-merchants and Kirana stores.
+**VaniLedger** is a voice-first digital khata, customer ledger, and live inventory Android app built for Indian shopkeepers and Kirana stores. Record *udhaar* (credit) and *jama* (payments) by speaking naturally in **Hinglish**, **Hindi**, or **English**, automatically deduct stock from inventory, and send WhatsApp payment reminders with optional UPI links.
 
-VaniLedger eliminates the friction of manual paper ledgers (bahi-khata) and cumbersome smartphone typing for India's 60M+ local store owners. Designed specifically for shopkeepers dealing with rush hours, busy hands, or low digital literacy, VaniLedger allows complete credit (udhaar) and cash logging using natural speech in Hindi and Hinglish.
+---
 
-📌 Problem & Context
+## Key Features
 
-The Problem: During peak store hours, Kirana owners handle items, measure goods, and deal with physical cash. Recording credit or payment entries requires washing hands, unlocking a smartphone, and typing numbers into accounting apps—causing transaction delays and forgotten entries.
+### 1. Voice-First Digital Khata & Hands-Free Mode
+- **Multilingual Voice Entry:** Supports **Hinglish**, **Hindi (Devanagari)**, and **English (India)** via Android `SpeechRecognizer` and `TextToSpeech`.
+- **Keyword-Focused Parsing:** Extracts only **Customer Name**, **Product Name(s)**, **Quantity**, **Amount**, and **Transaction Type** (*Udhaar* / *Jama*) while ignoring conversational filler.
+- **Auto-Stop & Hands-Free Save:** Automatically stops entry listening and transitions into Hands-Free Voice Confirmation as soon as all 4 required fields (Name, Item, Quantity, Amount) are captured—just say *"Haan / Save"* to confirm, *"Dobara"* to retry, or *"Cancel"* to discard.
+- **Live Khata Summary:** Tracks **Outstanding Balance** (*Total Credit − Total Paid*), Today's Credit, Today's Collections, search/filtering, and instant deletion.
 
-The Solution: An ambient, speech-first interface where the merchant simply speaks out the transaction as it happens. The system parses debtor details, item list, and amounts in real time, commits the entry to the ledger, and gives spoken confirmation.
+### 2. Customer Directory & Profiles
+- **Auto-Aggregated Customer Cards:** Every customer displays live net balance, total credit, total paid, and recent activity.
+- **One-Tap Mark Paid (Jama):** Record full or partial payments directly from any customer card.
+- **Editable Customer Profiles:** View and edit customer name, phone number, notes, full transaction history, or delete a customer along with their transactions (with confirmation).
 
-✨ Key Features
+### 3. Live Inventory & Expiry Alerts
+- **Real-Time Auto-Deduction:** Saving a credit entry with matching items (e.g., *"Ramesh ko 2 kg atta 120 udhaar"*) automatically deducts stock from inventory (supports unit conversion like grams → kg and Hindi/Hinglish synonyms).
+- **Quick Stock Controls:** Add, edit, increment/decrement (`+` / `-`), or delete inventory items with unit tracking and expiry dates.
+- **In-App & System Notifications:** Alerts the shopkeeper when items are expired, expiring soon, or running low on stock.
 
-Zero Secret Keys / Zero Setup: Uses native browser Web Speech API (SpeechRecognition & SpeechSynthesis). It works completely out of the box without external API keys or paid backend services.
+### 4. Payment Reminders (WhatsApp + Conditional UPI)
+- Share formatted Hindi/English payment reminders directly to WhatsApp or SMS.
+- **UPI Deep-Link Guard:** UPI payment links (`upi://pay?...`) are automatically enabled and included **only** when the shopkeeper has configured a valid UPI ID in Settings.
 
-Dialect & Hinglish Support: Accepts natural, mixed phrasing such as:
+### 5. Local-First Persistence & Cloud Sync
+- **Instant Local-First Updates:** Every ledger entry, customer edit, inventory adjustment, and deletion is saved immediately to Jetpack DataStore so the UI updates with zero lag—even offline.
+- **Email/Password Auth & Skip Mode:** Sign up or log in with Firebase Authentication (Email & Password) for background cloud sync across devices, or tap **Skip** to use the app locally right away.
+- **Account Management:** Update shop name, owner name, UPI ID, profile photo (using the zero-permission Android Photo Picker), or permanently delete account and cloud data from Settings.
 
-"Ramesh ko 2 packet doodh aur cheeni ka 180 rupaye udhaar likho"
+### 6. Adaptive Material 3 UI & Themes
+- Full **Light**, **Dark**, and **System** theme switching with proper edge-to-edge status/navigation bar contrast and OEM force-dark protection.
+- Adaptive layouts supporting phones (`NavigationBar`) and wide screens/tablets (`NavigationRail`).
 
-"Suresh ne 500 rupaye jama kiye"
+---
 
-Instant Spoken Confirmation: Audibly confirms transactions back to the shopkeeper (e.g., "Ramesh ke khate mein ₹180 jod diye gaye hain") to guarantee zero recording errors without screen lookups.
+## Tech Stack
 
-Local Persistence: Retains transaction history across page reloads using browser localStorage.
+| Layer | Technology |
+|---|---|
+| **Language** | Kotlin |
+| **UI** | Jetpack Compose, Material Design 3, Edge-to-Edge |
+| **Architecture** | MVVM (`ViewModel`, `StateFlow`, `collectAsStateWithLifecycle`) |
+| **Local Storage** | Jetpack DataStore Preferences (local-first cache & settings) |
+| **Cloud Backend** | Firebase Authentication (Email/Password) & Cloud Firestore |
+| **Voice & Speech** | Android `SpeechRecognizer` & `TextToSpeech` |
+| **Testing** | JUnit 4, Robolectric, Coroutines Test |
+| **SDK** | `minSdk 24` · `targetSdk 36` · `compileSdk 36` |
 
-Summary Dashboard: Provides instant visibility into today's total credit given, total received, and net outstanding balance.
+---
 
-🔁 End-to-End Core Flow
+## Project Structure
 
-[Tap Mic / Spacebar] 
-        ↓
-Speak Transaction (e.g., "Ramesh ko 240 rupaye udhaar likho")
-        ↓
-Speech-to-Text Parsing (Extracts: Name, Amount, Type, Items)
-        ↓
-Ledger Entry Created & Stored (localStorage)
-        ↓
-Spoken Audio Confirmation ("Ramesh ke khate mein ₹240 jod diye gaye hain")
+```text
+.
+├── app/
+│   ├── build.gradle.kts
+│   ├── google-services.json                 # Firebase Android configuration
+│   └── src/
+│       ├── main/
+│       │   ├── AndroidManifest.xml
+│       │   ├── java/com/example/
+│       │   │   ├── MainActivity.kt          # Entry point, theme host, adaptive navigation
+│       │   │   ├── data/
+│       │   │   │   ├── Models.kt            # Domain models, formatters & parsed entry state
+│       │   │   │   ├── VaniLedgerRepository.kt     # Atomic local DataStore persistence
+│       │   │   │   ├── FirestoreSyncRepository.kt  # Firebase Auth + Firestore CRUD & sync
+│       │   │   │   ├── FirestoreErrorHandler.kt    # Structured error mapping
+│       │   │   │   ├── InventoryMatcher.kt         # Bilingual item matching & unit deduction
+│       │   │   │   └── ProfileImageHelper.kt       # Local profile photo storage helper
+│       │   │   ├── notifications/
+│       │   │   │   └── ExpiryNotificationHelper.kt # Expiry alert channels & notifications
+│       │   │   ├── ui/
+│       │   │   │   ├── components/
+│       │   │   │   │   └── VoiceAndReminderSheets.kt # Voice capture, hands-free & reminder sheets
+│       │   │   │   ├── screens/
+│       │   │   │   │   ├── AuthScreen.kt             # Login / Sign Up / Skip screen
+│       │   │   │   │   ├── OnboardingRegistrationScreen.kt
+│       │   │   │   │   ├── SplashScreen.kt
+│       │   │   │   │   ├── HomeLedgerScreen.kt       # Khata dashboard & recent entries
+│       │   │   │   │   ├── CustomersScreen.kt        # Customer directory, Mark Paid & profile edit
+│       │   │   │   │   ├── InventoryScreen.kt        # Stock management & expiry badges
+│       │   │   │   │   └── SettingsScreen.kt         # Shop profile, UPI, language, theme, delete account
+│       │   │   │   └── theme/                        # Material 3 Color, Typography & Theme
+│       │   │   ├── viewmodel/
+│       │   │   │   └── VaniLedgerViewModel.kt        # Single source of truth & sync orchestration
+│       │   │   └── voice/
+│       │   │       ├── VoiceController.kt            # Continuous speech recognition & TTS
+│       │   │       ├── VoiceLedgerParser.kt          # Hinglish/Hindi/English keyword parser
+│       │   │       └── ReminderIntentHelper.kt       # WhatsApp/SMS & conditional UPI link builder
+│       │   └── res/                                  # Adaptive launcher icons, strings, themes, drawables
+│       └── test/java/com/example/
+│           └── ExampleUnitTest.kt           # Parser, inventory deduction, UPI & hands-free tests
+├── firestore.rules                          # Owner-scoped Cloud Firestore security rules
+├── firestore.test.js                        # Security rules verification tests
+├── firebase-blueprint.json                  # Firestore schema blueprint
+├── firebase.json                            # Firebase CLI configuration
+└── gradle/libs.versions.toml                # Version catalog
+```
 
+---
 
-🚀 Getting Started
+## Firestore Schema & Security
 
-This project is built as a zero-dependency, client-side web application. It requires no environment variables or API credentials.
+All cloud data is strictly isolated per authenticated user under `users/{userId}`:
 
-Prerequisites
+- `users/{userId}` — Shop profile & preferences (`storeName`, `ownerName`, `upiId`, `voiceLanguage`, `themeMode`, `handsFreeVoiceSave`, etc.)
+- `users/{userId}/transactions/{transactionId}` — Credit (*udhaar*) and payment (*jama*) ledger entries
+- `users/{userId}/inventory/{itemId}` — Shop products, quantities, units, aliases, and expiry timestamps
+- `users/{userId}/customers/{customerId}` — Customer profiles, phone numbers, and notes
 
-A modern Chromium-based browser (Google Chrome, Microsoft Edge, Brave) with microphone permissions enabled.
+Security rules in [`firestore.rules`](./firestore.rules) enforce zero-trust owner-only access (`request.auth.uid == userId`), immutable ownership fields, and strict field type/range validation.
 
-Run Locally
+---
 
-Clone the repository:
+## Building & Testing
 
-git clone https://github.com/<your-username>/vaniledger.git
-cd vaniledger
+### Prerequisites
+- Android Studio (or Gradle + JDK 11+)
+- Android SDK 36 installed
+- A valid `app/google-services.json` from your Firebase project (with **Email/Password Authentication** and **Cloud Firestore** enabled)
 
+### Build Debug APK
+```bash
+gradle :app:assembleDebug
+```
 
-Launch the application:
+### Run Unit Tests
+```bash
+gradle :app:testDebugUnitTest
+```
 
-Option A (Direct): Double-click index.html to open it in your browser.
+### Deploy Firestore Security Rules
+```bash
+firebase deploy --only firestore:rules
+```
 
-Option B (Local Server):
+---
 
-# Using Python
-python3 -m http.server 8000
-# Or using Node
-npx serve .
-
-
-Open http://localhost:8000 in Google Chrome.
-
-🛠️ Tech Stack
-
-Frontend: HTML5, CSS3 / Tailwind CSS, JavaScript (ES6+)
-
-Speech Recognition: Web Speech API (webkitSpeechRecognition)
-
-Text-to-Speech: Web Speech Synthesis (window.speechSynthesis)
-
-Storage: Browser localStorage (offline-first architecture)
-
-📋 Evaluation Deliverables
-
-GitHub Repository: Public, zero-config launch.
-
-Theme: Livelihoods and small business.
-
-Live Demo / Platform Link: AI Studio Prototype
-
-License: MIT
+## Permissions Used
+- `INTERNET` / `ACCESS_NETWORK_STATE` — Cloud sync & authentication
+- `RECORD_AUDIO` — Requested at runtime for voice ledger entries and hands-free confirmation
+- `POST_NOTIFICATIONS` — Requested at runtime on Android 13+ for inventory expiry alerts
+- Profile photos use Android's zero-permission **Photo Picker** (`PickVisualMedia`) — no broad storage permissions are requested.
