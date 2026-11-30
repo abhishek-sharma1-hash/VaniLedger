@@ -1,0 +1,22 @@
+<resources>
+    <string name="app_name">VaniLedger</string>
+    <string name="tagline">Bol kar likho apna khata</string>
+    <string name="sub_tagline">Smart voice ledger for your shop</string>
+    <string name="tap_to_speak">Tap to Speak</string>
+    <string name="listening_now">Listening…</string>
+    <string name="credit_udhaar">Credit • Udhaar</string>
+    <string name="paid_jama">Paid • Jama</string>
+    <string name="today_credit_given">Credit Given Today</string>
+    <string name="today_received">Received Today</string>
+    <string name="outstanding_balance">Outstanding Balance</string>
+    <string name="send_reminder">Send Reminder</string>
+    <string name="nav_home">Khata</string>
+    <string name="nav_customers">Customers</string>
+    <string name="nav_settings">Settings</string>
+    <string name="login_title">Welcome Back</string>
+    <string name="signup_title">Create Account</string>
+    <string name="continue_with_google">Continue with Google</string>
+    <string name="complete_registration">Complete Registration</string>
+    <string name="settings_title">Settings</string>
+    <string name="profile_title">My Profile &amp; Store</string>
+</resources>

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "868709203517",
+    "project_id": "shopkeepers-voice-ledger",
+    "storage_bucket": "shopkeepers-voice-ledger.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:868709203517:android:321749a024501cadb47454",
+        "android_client_info": {
+          "package_name": "com.aistudio.vaniledger.kxrvpm"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAUO9XwTRA2AiKTA5_d7z5rzJ-FwdTDw-k"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

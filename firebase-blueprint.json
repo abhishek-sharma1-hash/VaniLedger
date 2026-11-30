@@ -1,0 +1,288 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Shopkeeper owner profile, profile photo, and store details strictly isolated to the authenticated owner.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID matching document ID."
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Owner full name."
+        },
+        "username": {
+          "type": "string",
+          "description": "Owner handle or username."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Owner email address."
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "10-digit shopkeeper mobile number."
+        },
+        "dateOfBirth": {
+          "type": "string",
+          "description": "Owner date of birth (DD/MM/YYYY)."
+        },
+        "authProvider": {
+          "type": "string",
+          "enum": ["Email", "Google"],
+          "description": "Authentication provider used to sign up."
+        },
+        "storeName": {
+          "type": "string",
+          "description": "Kirana or retail shop name."
+        },
+        "storeCategory": {
+          "type": "string",
+          "description": "Shop category."
+        },
+        "storeAddress": {
+          "type": "string",
+          "description": "Shop street address."
+        },
+        "storeCity": {
+          "type": "string",
+          "description": "Shop city or town."
+        },
+        "upiId": {
+          "type": "string",
+          "description": "Optional shop UPI handle for payment reminders."
+        },
+        "gstin": {
+          "type": "string",
+          "description": "Optional 15-character GSTIN."
+        },
+        "profilePhotoBase64": {
+          "type": "string",
+          "description": "Optional compact JPEG Base64 thumbnail (max 150,000 chars) for the owner's profile picture."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "fullName",
+        "username",
+        "email",
+        "phoneNumber",
+        "dateOfBirth",
+        "authProvider",
+        "storeName",
+        "storeCategory",
+        "storeAddress",
+        "storeCity",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LedgerTransaction": {
+      "title": "LedgerTransaction",
+      "description": "Customer credit (Udhaar) or payment (Jama) transaction recorded in the shopkeeper's ledger.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "customerName": {
+          "type": "string",
+          "description": "Customer name."
+        },
+        "customerPhone": {
+          "type": "string",
+          "description": "Optional customer phone number for reminders."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Transaction amount in INR (> 0)."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["CREDIT", "PAID"],
+          "description": "Transaction direction: CREDIT (Udhaar) or PAID (Jama)."
+        },
+        "itemsNote": {
+          "type": "string",
+          "description": "Purchased items or payment note."
+        },
+        "reminderSent": {
+          "type": "boolean",
+          "description": "Whether a payment reminder was triggered."
+        },
+        "timestampMillis": {
+          "type": "integer",
+          "description": "Client display timestamp in epoch milliseconds."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "customerName",
+        "amount",
+        "type",
+        "itemsNote",
+        "reminderSent",
+        "timestampMillis",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InventoryItem": {
+      "title": "InventoryItem",
+      "description": "Store stock item with quantity, unit, price, low-stock threshold, and optional expiry date.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Item display name."
+        },
+        "aliases": {
+          "type": "string",
+          "description": "Optional Hinglish/Hindi voice keywords."
+        },
+        "category": {
+          "type": "string",
+          "description": "Inventory category."
+        },
+        "quantity": {
+          "type": "number",
+          "description": "Current stock quantity (>= 0)."
+        },
+        "unit": {
+          "type": "string",
+          "description": "Measurement unit (kg, packet, litre, etc.)."
+        },
+        "unitPrice": {
+          "type": "number",
+          "description": "Optional price per unit in INR (>= 0)."
+        },
+        "lowStockThreshold": {
+          "type": "number",
+          "description": "Quantity threshold for low-stock warnings (>= 0)."
+        },
+        "expiryDateMillis": {
+          "type": "integer",
+          "description": "Optional expiry date in epoch milliseconds."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last stock update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "category",
+        "quantity",
+        "unit",
+        "unitPrice",
+        "lowStockThreshold",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomerProfile": {
+      "title": "CustomerProfile",
+      "description": "Shop customer contact profile (name, phone, address, notes) strictly isolated to the authenticated shopkeeper.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Customer display name."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Optional customer mobile number."
+        },
+        "address": {
+          "type": "string",
+          "description": "Optional customer address or locality."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional shopkeeper notes for this customer."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Shopkeeper profile, profile photo, and store configuration (strictly owner-private PII)."
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": {
+        "$ref": "#/entities/LedgerTransaction"
+      },
+      "description": "Chronological customer khata credit/paid transactions for a shopkeeper."
+    },
+    "/users/{userId}/inventory/{itemId}": {
+      "schema": {
+        "$ref": "#/entities/InventoryItem"
+      },
+      "description": "Shop inventory items with live quantities and expiry tracking."
+    },
+    "/users/{userId}/customers/{customerId}": {
+      "schema": {
+        "$ref": "#/entities/CustomerProfile"
+      },
+      "description": "Editable customer profiles with phone, address, and notes."
+    }
+  }
+}

@@ -1,0 +1,260 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // GLOBAL DEFAULT DENY SAFETY NET
+    // =========================================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // SHARED ZERO-TRUST HELPER FUNCTIONS
+    // =========================================================================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // =========================================================================
+    // ENTITY VALIDATION BLUEPRINTS
+    // =========================================================================
+    function isValidUserProfile(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100 &&
+             data.username is string && data.username.size() >= 1 && data.username.size() <= 50 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+             data.phoneNumber is string && data.phoneNumber.size() >= 7 && data.phoneNumber.size() <= 20 &&
+             data.dateOfBirth is string && data.dateOfBirth.size() >= 1 && data.dateOfBirth.size() <= 30 &&
+             data.authProvider is string && data.authProvider in ['Email', 'Google'] &&
+             data.storeName is string && data.storeName.size() >= 1 && data.storeName.size() <= 120 &&
+             data.storeCategory is string && data.storeCategory.size() >= 1 && data.storeCategory.size() <= 80 &&
+             data.storeAddress is string && data.storeAddress.size() >= 1 && data.storeAddress.size() <= 250 &&
+             data.storeCity is string && data.storeCity.size() >= 1 && data.storeCity.size() <= 80 &&
+             (!('upiId' in data) || data.upiId == null || (data.upiId is string && data.upiId.size() <= 100)) &&
+             (!('gstin' in data) || data.gstin == null || (data.gstin is string && data.gstin.size() <= 20)) &&
+             (!('profilePhotoBase64' in data) || data.profilePhotoBase64 == null || (data.profilePhotoBase64 is string && data.profilePhotoBase64.size() <= 150000)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLedgerTransaction(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100 &&
+             (!('customerPhone' in data) || data.customerPhone == null || (data.customerPhone is string && data.customerPhone.size() <= 20)) &&
+             data.amount is number && data.amount > 0 && data.amount <= 100000000 &&
+             data.type is string && data.type in ['CREDIT', 'PAID'] &&
+             data.itemsNote is string && data.itemsNote.size() >= 1 && data.itemsNote.size() <= 500 &&
+             data.reminderSent is bool &&
+             data.timestampMillis is int && data.timestampMillis > 0 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidInventoryItem(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             (!('aliases' in data) || data.aliases == null || (data.aliases is string && data.aliases.size() <= 200)) &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+             data.quantity is number && data.quantity >= 0 && data.quantity <= 1000000 &&
+             data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 30 &&
+             data.unitPrice is number && data.unitPrice >= 0 && data.unitPrice <= 10000000 &&
+             data.lowStockThreshold is number && data.lowStockThreshold >= 0 && data.lowStockThreshold <= 1000000 &&
+             (!('expiryDateMillis' in data) || data.expiryDateMillis == null || (data.expiryDateMillis is int && data.expiryDateMillis >= 0)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCustomerProfile(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             (!('phone' in data) || data.phone == null || (data.phone is string && data.phone.size() <= 20)) &&
+             (!('address' in data) || data.address == null || (data.address is string && data.address.size() <= 250)) &&
+             (!('notes' in data) || data.notes == null || (data.notes is string && data.notes.size() <= 300)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // =========================================================================
+    // /users/{userId} — SHOPKEEPER PROFILE, PHOTO & STORE INFO (STRICT OWNER PII)
+    // =========================================================================
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'fullName', 'username', 'email', 'phoneNumber',
+                         'dateOfBirth', 'authProvider', 'storeName', 'storeCategory',
+                         'storeAddress', 'storeCity', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'fullName', 'username', 'email', 'phoneNumber',
+                         'dateOfBirth', 'authProvider', 'storeName', 'storeCategory',
+                         'storeAddress', 'storeCity', 'upiId', 'gstin', 'profilePhotoBase64',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'fullName', 'username', 'email', 'phoneNumber',
+                         'dateOfBirth', 'storeName', 'storeCategory',
+                         'storeAddress', 'storeCity', 'upiId', 'gstin',
+                         'profilePhotoBase64', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // =======================================================================
+      // /users/{userId}/transactions/{transactionId} — KHATA ENTRIES
+      // =======================================================================
+      match /transactions/{transactionId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(transactionId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(transactionId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'customerName', 'amount', 'type',
+                           'itemsNote', 'reminderSent', 'timestampMillis',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'customerName', 'customerPhone', 'amount', 'type',
+                           'itemsNote', 'reminderSent', 'timestampMillis',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidLedgerTransaction(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(transactionId) &&
+                         isValidLedgerTransaction(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           // Action 1: Mark payment reminder sent / update customer phone
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'reminderSent', 'customerPhone', 'updatedAt'
+                           ]) ||
+                           // Action 2: Edit transaction details or sync renamed customer profile
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'customerName', 'customerPhone', 'amount', 'type',
+                             'itemsNote', 'reminderSent', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(transactionId);
+      }
+
+      // =======================================================================
+      // /users/{userId}/inventory/{itemId} — SHOP STOCK & EXPIRY TRACKING
+      // =======================================================================
+      match /inventory/{itemId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(itemId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(itemId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'name', 'category', 'quantity', 'unit',
+                           'unitPrice', 'lowStockThreshold', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'name', 'aliases', 'category', 'quantity', 'unit',
+                           'unitPrice', 'lowStockThreshold', 'expiryDateMillis',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidInventoryItem(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(itemId) &&
+                         isValidInventoryItem(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           // Action 1: Live auto stock deduction or +/- stepper update
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'quantity', 'updatedAt'
+                           ]) ||
+                           // Action 2: Full inventory item edit
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'name', 'aliases', 'category', 'quantity', 'unit',
+                             'unitPrice', 'lowStockThreshold', 'expiryDateMillis', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(itemId);
+      }
+
+      // =======================================================================
+      // /users/{userId}/customers/{customerId} — CUSTOMER PROFILES
+      // =======================================================================
+      match /customers/{customerId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(customerId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(customerId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'name', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'name', 'phone', 'address', 'notes',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidCustomerProfile(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(customerId) &&
+                         isValidCustomerProfile(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'phone', 'address', 'notes', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(customerId);
+      }
+    }
+  }
+}

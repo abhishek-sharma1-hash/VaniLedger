@@ -1,0 +1,6 @@
+{
+  "name": "VaniLedger",
+  "description": "Voice-first smart digital khata and ledger app for Indian shopkeepers and Kirana stores.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
